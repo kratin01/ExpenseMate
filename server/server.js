@@ -13,29 +13,33 @@ import receiptRoutes from './routes/receiptRoutes.js';
 
 const app = express();
 
-// Connect to database
-connectDB();
-
 // Middleware
-app.use(cors({
-  origin: '*', 
-  credentials: false 
-}));
+app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static('uploads'));
 
-// Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/transactions', transactionRoutes);
-app.use('/api/receipts', receiptRoutes);
+// Connect to MongoDB and then start server
+const startServer = async () => {
+  await connectDB(); // use helper function
 
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`🚀 Server is running on port ${PORT}`);
+  });
+};
 
-// Error handler
-app.use(errorHandler);
+startServer();
 
+// Test route
 app.get('/', (req, res) => {
   res.send('API is running...');
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// API routes
+app.use('/api/auth', authRoutes);
+app.use('/api/transactions', transactionRoutes);
+app.use('/api/receipts', receiptRoutes);
+
+// Error handler
+app.use(errorHandler);
+
+export default app;
