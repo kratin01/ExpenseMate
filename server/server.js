@@ -1,15 +1,15 @@
-import dotenv from 'dotenv';
+import dotenv from "dotenv";
 dotenv.config();
 
-import express from 'express';
-import cors from 'cors';
-import connectDB from './config/db.js';
-import errorHandler from './middlewares/errorHandler.js';
+import express from "express";
+import cors from "cors";
+import connectDB from "./config/db.js";
+import errorHandler from "./middlewares/errorHandler.js";
 
 // Routes
-import authRoutes from './routes/authRoutes.js';
-import transactionRoutes from './routes/transactionRoutes.js';
-import receiptRoutes from './routes/receiptRoutes.js';
+import authRoutes from "./routes/authRoutes.js";
+import transactionRoutes from "./routes/transactionRoutes.js";
+import receiptRoutes from "./routes/receiptRoutes.js";
 
 const app = express();
 
@@ -21,14 +21,14 @@ app.use(cors());
 app.use(express.json());
 
 // Test route
-app.get('/api', (req, res) => {
-  res.status(200).send('XpenseMate API is running...');
+app.get("/", (req, res) => {
+  res.status(200).send("XpenseMate API is running...");
 });
 
 // API routes
-app.use('/api/auth', authRoutes);
-app.use('/api/transactions', transactionRoutes);
-app.use('/api/receipts', receiptRoutes);
+app.use("/auth", authRoutes);
+app.use("/transactions", transactionRoutes);
+app.use("/receipts", receiptRoutes);
 
 // Error handler
 app.use(errorHandler);
