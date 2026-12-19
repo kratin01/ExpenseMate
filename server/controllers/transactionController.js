@@ -1,6 +1,20 @@
 import Transaction from "../models/Transaction.model.js";
 import mongoose from "mongoose";
 
+// An end date selected in the calendar includes the entire UTC day.
+function dateRange(startDate, endDate) {
+  const range = {};
+  if (startDate) range.$gte = new Date(startDate);
+  if (endDate) {
+    const end = new Date(endDate);
+    if (/^\d{4}-\d\d-\d\d$/.test(endDate)) {
+      end.setUTCDate(end.getUTCDate() + 1);
+      range.$lt = end;
+    } else range.$lte = end;
+  }
+  return range;
+}
+
 // @desc    Create a new transaction
 // @route   POST /api/transactions
 // @access  Private
@@ -8,6 +22,9 @@ export async function createTransaction(req, res) {
   try {
     const { type, amount, category, description, date } = req.body;
 
+    if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+      return res.status(400).json({message: "Enter a positive amount"});
+    }
     // Create a transaction document linked to the logged-in user
     const transaction = new Transaction({
       user: req.user.id, // User ID from JWT
@@ -35,10 +52,7 @@ export async function getTransactions(req, res) {
     const { startDate, endDate, type, page = 1, limit = 10 } = req.query;
     const query = { user: req.user.id }; // Filter only user’s transactions
 
-    // Apply date filter if both start and end dates are provided
-    if (startDate && endDate) {
-      query.date = { $gte: new Date(startDate), $lte: new Date(endDate) };
-    }
+    if (startDate || endDate) query.date = dateRange(startDate, endDate);
 
     // Apply type filter (income/expense)
     if (type) query.type = type;
@@ -112,10 +126,7 @@ export async function getOverallSummary(req, res) {
     // Base query to match only current user's transactions
     const matchQuery = { user: new mongoose.Types.ObjectId(req.user.id) };
 
-    // Apply date filters if provided
-    if (startDate && endDate) {
-      matchQuery.date = { $gte: new Date(startDate), $lte: new Date(endDate) };
-    }
+    if (startDate || endDate) matchQuery.date = dateRange(startDate, endDate);
 
     // Group transactions by type (income/expense) and sum amounts
     const summary = await Transaction.aggregate([
@@ -169,9 +180,12 @@ export async function updateTransaction(req, res) {
 
     //update the fileds
     transaction.type = type || transaction.type;
-    transaction.amount = amount || transaction.amount;
+    if (amount !== undefined && (!Number.isFinite(Number(amount)) || Number(amount) <= 0)) {
+      return res.status(400).json({ message: "Enter a positive amount" });
+    }
+    transaction.amount = amount ?? transaction.amount;
     transaction.category = category || transaction.category;
-    transaction.description = description || transaction.description;
+    transaction.description = description ?? transaction.description;
     transaction.date = date || transaction.date;
 
     const updateTransaction = await transaction.save();

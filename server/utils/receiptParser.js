@@ -22,7 +22,9 @@ export const parseReceiptText = (text) => {
   const conversionRateUSDToINR = 83.5;
 
   // Patterns for amount & date detection
-  const amountPattern = /(\d+\.\d{2})/g;
+  const amountPattern = /\b\d+(?:,\d{2,3})*\.\d{2}\b/g;
+  let labeled = null;
+  let priority = 0;
   const amounts = [];
   const datePatterns = [
     /\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\b/,   // 29/07/2025 or 07-29-25
@@ -66,12 +68,22 @@ export const parseReceiptText = (text) => {
 
     // Extract amounts
     const matches = line.match(amountPattern);
-    if (matches) amounts.push(...matches.map(parseFloat));
+    if (matches) amounts.push(...matches.map(value => Number(value.replaceAll(",", ""))));
+    // Tendered cash or change can exceed the total on a cash receipt.
+    const label = line.match(/^\s*(grand\s+total|amount\s+(?:due|payable)|total(?:\s+amount)?|net\s+total)\b\s*[:=-]?\s*(?:₹|rs\.?|inr|\$|usd)?\s*([\d,]+(?:\.\d{1,2})?)(?![\d.])/i);
+    if (label) {
+      const rank = /^total/i.test(label[1]) ? 1 : 2;
+      const value = Number(label[2].replaceAll(",", ""));
+      if (rank >= priority && Number.isFinite(value)) {
+        priority = rank;
+        labeled = value;
+      }
+    }
   });
 
   // Determine total
-  if (amounts.length > 0) {
-    total = Math.max(...amounts);
+  if (labeled !== null || amounts.length > 0) {
+    total = labeled ?? amounts.reduce((max, n) => Math.max(max, n), 0);
     
     // If USD, convert to INR
     if (wasUSD) {
@@ -80,5 +92,5 @@ export const parseReceiptText = (text) => {
     }
   }
 
-  return { total, date, storeName, wasUSD, originalUSD };
+  return { total, date, storeName, wasUSD, originalUSD, conversionRateUSDToINR };
 };

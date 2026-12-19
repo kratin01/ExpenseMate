@@ -5,8 +5,10 @@
 
 import axios from "axios";
 
+const service = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: service.endsWith("/api") ? service : `${service}/api`,
+  timeout: 90000,
 });
 
 // Add JWT to requests

@@ -30,7 +30,7 @@ export const extractReceipt = async (req, res) => {
     }
 
     // Process receipt and extract details
-    const { total, date, storeName, wasUSD, originalUSD } = await processReceipt(req.file);
+    const { total, date, storeName, wasUSD, originalUSD, conversionRateUSDToINR } = await processReceipt(req.file);
 
     // If no amount detected
     if (!total) {
@@ -43,13 +43,13 @@ export const extractReceipt = async (req, res) => {
     const roundedTotal = Number(total.toFixed(2));
 
     // Create description
-    let description = storeName 
+    let description = storeName
       ? `Purchase at ${storeName}`
       : "POS/PDF Receipt Purchase";
 
     // Add USD → INR conversion note if applicable
     if (wasUSD) {
-      description += ` (Converted from $${originalUSD.toFixed(2)} USD to INR)`;
+      description += ` (Estimated from ${originalUSD.toFixed(2)} USD at ₹${conversionRateUSDToINR}/USD)`;
     }
 
     // Send response
@@ -62,7 +62,10 @@ export const extractReceipt = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Receipt processing error:", error);
-    res.status(500).json({ error: error.message || "Receipt processing failed." });
+    if (req.file?.mimetype === "application/pdf") {
+      return res.status(422).json({ error: "Could not read this PDF. Try an unlocked PDF with selectable text or upload a photo." });
+    }
+    console.error("Receipt processing error:", error.message);
+    res.status(500).json({ error: "Receipt processing failed. Please try a clearer image." });
   }
 };

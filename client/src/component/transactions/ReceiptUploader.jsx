@@ -18,6 +18,11 @@ const ReceiptUploader = ({ onDataExtracted }) => {
       return;
     }
 
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Choose a receipt smaller than 10 MB.");
+      e.target.value = "";
+      return;
+    }
     setIsProcessing(true);
     
     try {
@@ -26,7 +31,7 @@ const ReceiptUploader = ({ onDataExtracted }) => {
       
       const response = await extractReceipt(formData);
       onDataExtracted(response.data);
-      toast.success('Receipt/PDF processed successfully!');
+      toast.success('Check the scanned amount and date before saving.');
     } catch (error) {
       console.error('Receipt processing error:', error);
       toast.error(error.response?.data?.error || 'Failed to process receipt/PDF');

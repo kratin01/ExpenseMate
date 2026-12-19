@@ -1,41 +1,37 @@
-import dotenv from 'dotenv';
-dotenv.config();
-
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import connectDB from './config/db.js';
 import errorHandler from './middlewares/errorHandler.js';
-
-// Routes
 import authRoutes from './routes/authRoutes.js';
 import transactionRoutes from './routes/transactionRoutes.js';
 import receiptRoutes from './routes/receiptRoutes.js';
 
 const app = express();
-
-// Connect to database
-connectDB();
-
-// Middleware
-app.use(cors({
-  origin: '*', 
-  credentials: false 
-}));
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || '*' }));
 app.use(express.json());
-app.use('/uploads', express.static('uploads'));
 
-// Routes
+app.get('/', (_req, res) => res.json({ service: 'XpenseMate API' }));
+
+// A sleeping database can recover on the next request without a redeploy.
+app.use('/api', async (_req, res, next) => {
+  try {
+    if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
+    await connectDB();
+    next();
+  } catch {
+    res.status(503).json({ message: 'The expense service is temporarily unavailable. Please retry.' });
+  }
+});
+app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/transactions', transactionRoutes);
 app.use('/api/receipts', receiptRoutes);
-
-
-// Error handler
 app.use(errorHandler);
 
-app.get('/', (req, res) => {
-  res.send('API is running...');
-});
+if (!process.env.VERCEL) {
+  const port = process.env.PORT || 5000;
+  app.listen(port, process.env.HOST || '0.0.0.0', () => console.log('XpenseMate API listening on', port));
+}
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+export default app;

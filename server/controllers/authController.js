@@ -5,7 +5,7 @@ import User from '../models/User.model.js';
 // Function to generate a JWT for a user ID
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN // Token expiration from environment
+    expiresIn: process.env.JWT_EXPIRES_IN || "12h"
   });
 };
 
