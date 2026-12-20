@@ -30,7 +30,7 @@ npm start --prefix server
 npm run dev --prefix client -- --port 5184
 ```
 
-Open [localhost:5184](http://localhost:5184). Vite proxies `/api` to port 5000 by default. For separate deployments set `VITE_API_URL` to the API origin, set `CLIENT_ORIGIN` to the website origin and rewrite frontend routes to `index.html`.
+Open [localhost:5184](http://localhost:5184). The local preview uses email accounts with the local database. Its Google link opens the live site in a separate tab. For a development client with approved local origins, set `VITE_GOOGLE_LOCAL=true` to test the popup locally. Vite proxies `/api` to port 5000 by default. For separate deployments set `VITE_API_URL` to the API origin, set `CLIENT_ORIGIN` to the website origin and rewrite frontend routes to `index.html`.
 
 ### Google Identity Services
 

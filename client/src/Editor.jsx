@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from './api/axiosConfig';
 import GoogleButton from './GoogleButton';
-import { errorText, rupees, today } from './ledger';
+import { errorText, localPreview, rupees, today } from './ledger';
 
 const categories = {
   expense: [
@@ -172,6 +172,8 @@ export default function Editor({
             <div className="notice">
               <CheckCircle2 /> Google connected
             </div>
+          ) : localPreview ? (
+            <p>Google linking is available on the live site. Your preview account stays local.</p>
           ) : (
             <>
               <div>

@@ -1,5 +1,9 @@
 import api from './api/axiosConfig.js';
 
+export const localPreview =
+  import.meta.env.DEV && import.meta.env.VITE_GOOGLE_LOCAL !== 'true' &&
+  ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 export const rupees = (value) =>
   new Intl.NumberFormat('en-IN', {
     style: 'currency',

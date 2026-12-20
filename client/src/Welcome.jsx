@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import api from './api/axiosConfig';
 import GoogleButton from './GoogleButton';
-import { errorText } from './ledger';
+import { errorText, localPreview } from './ledger';
 
 export function Brand({ to = '/' }) {
   return (
@@ -159,7 +159,14 @@ export function SignIn({ register, onSession }) {
               ? 'Start tracking your income and expenses.'
               : 'Sign in to your XpenseMate account.'}
           </p>
-          <GoogleButton busy={busy} onCredential={(credential) => submit('google', { credential })} />
+          {localPreview ? (
+            <a className="button outline" target="_blank" rel="noopener noreferrer"
+              href="https://expensemate-i8ru.onrender.com/login">
+              Use Google on the live site <ArrowUpRight />
+            </a>
+          ) : (
+            <GoogleButton busy={busy} onCredential={(credential) => submit('google', { credential })} />
+          )}
           <div className="divider">or use email</div>
           <form
             onSubmit={(e) => {
