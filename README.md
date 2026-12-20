@@ -1,186 +1,49 @@
-<div align="center">
+# XpenseMate
 
-# XpenseMate📈
+[Try the interactive demo](https://expensemate-i8ru.onrender.com/demo) · [Sign in](https://expensemate-i8ru.onrender.com/login)
 
-Track spending, manage budgets, and reach your financial goals effortlessly.
+Track money in rupees. The dashboard shows income, expenses and the difference for a selected month. Set one monthly spending limit and compare it across months. Select a category to see the transactions behind it.
 
-</div>
+![XpenseMate overview with sample transactions](docs/overview.png)
 
----
+## Using the app
 
-## Table of Contents
+- Explore six months of sample data in the demo. Changes stay in memory and reset on reload or exit. Receipt uploads require a signed-in account.
+- Use Google or an email and password. To connect Google to an existing account, sign in with your password, open your initials, confirm your password and choose the matching Google email.
+- Add an expense manually or upload a JPEG, PNG, WebP or text PDF up to 10 MB. Check the result before saving. Tesseract reads images with locally bundled English data. For a scanned PDF, upload a photo of the page instead.
+- Numeric dates default to day first. USD amounts use an estimated ₹83.50 per dollar. Check the conversion against your statement before saving.
+- Search descriptions, categories and amounts. Filter by type, category or inclusive date range. Export CSV includes all matching transactions across pages.
 
-1. [About the Project](#about-the-project)
-2. [Project Screenshots](#project-screenshots)
-3. [Demo Video](#demo-video)
-4. [Built With](#built-with)
-5. [Features](#features)
-6. [Getting Started](#getting-started)
-    - [Prerequisites](#prerequisites)
-    - [Installation](#installation)
-    - [Running the Backend](#running-the-backend)
-    - [Running the Frontend](#running-the-frontend)
-7. [Project Structure](#project-structure)
-8. [License](#license)
+## Running locally
 
----
+Use Node.js 22.12 or later, npm and MongoDB. Install dependencies in both directories.
 
-## About the Project
-
-**XpenseMate** is a full-stack web application designed to simplify personal finance management. Users can register, log in, add and categorize transactions, upload receipts for automatic data extraction, and visualize their spending trends and breakdowns. The app is built with a focus on usability, security, and insightful analytics.
-
-<div align="center">
-  <img src="client/public/LandingPage_SS.png" alt="Landing Page" width="500"/>
- 
-  
-</div>
-
----
-
-## Project Screenshots
-
-<div align="center">
-  <img src="client/public/Dashboard_SS.png" alt="Dashboard" width="350" style="margin: 10px;"/>
-  <img src="client/public/Transaction_SS.png" alt="Transactions" width="350" style="margin: 10px;"/>
-</div>
-
-<p align="center">
-  <b>Dashboard</b> &nbsp; &nbsp; &nbsp; <b>Transactions</b>
-</p>
-
----
-
-## Demo Video
-
-Experience XpenseMate in action with this quick walkthrough:
-
-> _Watch the demo video below (if viewing locally, open the video file in the public folder):_
-
-[![XpenseMate Demo](client/public/Dashboard_SS.png)](https://github.com/user-attachments/assets/e399c2f8-e4db-47f0-ad3c-c14e95ecb275)
-
----
-
-## Built With
-
-XpenseMate is powered by a modern tech stack:
-
-- ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB) : Dynamic user interfaces.
-- ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white) : Efficient server-side scripting.
-- ![Express.js](https://img.shields.io/badge/Express.js-404D59?style=for-the-badge&logo=express&logoColor=white) : Streamlined API development.
-- ![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white) : User profile and authentication.
-- ![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=FFD62E) : Lightning-fast frontend tooling.
-- ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white) : Utility-first CSS framework.
-- ![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white) : Secure authentication.
-- ![Tesseract.js](https://img.shields.io/badge/Tesseract.js-5A4EE3?style=for-the-badge&logo=tesseract&logoColor=white) : OCR for receipt scanning.
-
----
-
-## Features
-
-- **User Authentication:** Secure registration and login with JWT.
-- **Transaction Management:** Add, delete, and filter transactions.
-- **Receipt Scanning:** Upload receipts (JPEG, PNG, WEBP) and extract transaction data using OCR.
-- **Dashboard:** Visualize expenses by category and over time with interactive charts.
-- **Pagination & Filtering:** Easily browse and filter your transaction history.
-- **Responsive UI:** Clean, modern, and mobile-friendly interface.
-- **Protected Routes:** Only authenticated users can access sensitive pages.
-- **Context-based State Management:** Seamless user experience across the app.
-
----
-
-
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** (v16+ recommended)
-- **npm** (v8+ recommended)
-- **MongoDB** (local or cloud instance)
-
-### Installation
-
-#### 1. Clone the repository
-
-```bash
-git clone https://github.com/yourusername/XpenseMate.git
-cd XpenseMate
+```sh
+npm ci --prefix server
+npm ci --prefix client
 ```
 
-#### 2. Backend Setup
+Set `MONGODB_URI` and a strong random `JWT_SECRET` in an ignored `server/.env` file. Set `CLIENT_ORIGIN=http://localhost:5184` and optionally `JWT_EXPIRES_IN=12h`. Run each command in its own terminal.
 
-```bash
-cd server
-npm install
+```sh
+npm start --prefix server
+npm run dev --prefix client -- --port 5184
 ```
 
-- Create a `.env` file in the `server` directory with the following:
+Open [localhost:5184](http://localhost:5184). Vite proxies `/api` to port 5000 by default. For separate deployments set `VITE_API_URL` to the API origin, set `CLIENT_ORIGIN` to the website origin and rewrite frontend routes to `index.html`.
 
-  ```
-  MONGODB_URI=your_mongodb_connection_string
-  JWT_SECRET=your_jwt_secret
-  PORT=5000
-  ```
+### Google Identity Services
 
-#### 3. Frontend Setup
+The popup uses a public web client ID. For your own deployment, register your exact JavaScript origins in Google Auth Platform and set `GOOGLE_CLIENT_ID` on the server. An empty value disables Google sign-in. No OAuth client secret is needed. The API verifies the signed ID token and a server-issued nonce, requires a verified email, and looks up returning users by Google subject.
 
-```bash
-cd ../client
-npm install
+### Checks
+
+```sh
+npm test --prefix server
+npm run lint --prefix client
+npm run build --prefix client
 ```
 
----
+Built with React, Vite, Express, MongoDB, Google Identity Services and Tesseract.js.
 
-### Running the Backend
-
-```bash
-cd server
-npm run dev
-```
-
-- The backend will start on [http://localhost:5000](http://localhost:5000) by default.
-
-### Running the Frontend
-
-```bash
-cd client
-npm run dev
-```
-
-- The frontend will start on [http://localhost:5173](http://localhost:5173) by default.
-
----
-
-## Project Structure
-
-```
-XpenseMate/
-├── server/                # Backend (Node.js/Express)
-│   ├── config/            # Database config
-│   ├── controllers/       # Route controllers
-│   ├── middlewares/       # Express middlewares
-│   ├── models/            # Mongoose models
-│   ├── routes/            # API routes
-│   ├── services/          # Business logic services
-│   ├── utils/             # Utility functions (e.g., receipt parsing)
-│   ├── server.js          # Entry point
-│   └── package.json
-├── client/                # Frontend (React/Vite)
-│   ├── public/            # Static assets
-│   ├── src/
-│   │   ├── api/           # API interaction logic
-│   │   ├── component/     # Reusable UI components
-│   │   ├── context/       # React context providers
-│   │   ├── pages/         # Main page components
-│   │   ├── utils/         # Utility functions
-│   │   ├── App.jsx        # App root
-│   │   └── main.jsx       # Entry point
-│   ├── package.json
-│   └── vite.config.js
-└── README.md              # Project documentation (main root)
-
-```
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+[MIT license](LICENSE)

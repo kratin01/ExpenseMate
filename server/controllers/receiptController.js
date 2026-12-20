@@ -1,4 +1,4 @@
-import { processReceipt } from "../services/receiptService.cjs";
+import { processReceipt } from '../services/receiptService.cjs';
 
 /**
  * Controller: Extracts receipt details from uploaded file
@@ -11,31 +11,28 @@ export const extractReceipt = async (req, res) => {
   try {
     // Ensure file exists
     if (!req.file) {
-      return res.status(400).json({ error: "No file uploaded." });
+      return res.status(400).json({ error: 'No file uploaded.' });
     }
 
     // Allowed file formats
-    const allowedMimeTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "application/pdf",
-    ];
+    const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
     // Validate file type
     if (!allowedMimeTypes.includes(req.file.mimetype)) {
       return res.status(400).json({
-        error: "Invalid file type. Please upload an image (JPEG, PNG, WEBP) or PDF.",
+        error: 'Invalid file type. Please upload an image (JPEG, PNG, WEBP) or PDF.',
       });
     }
 
     // Process receipt and extract details
-    const { total, date, storeName, wasUSD, originalUSD, conversionRateUSDToINR } = await processReceipt(req.file);
+    const { total, date, storeName, wasUSD, originalUSD, conversionRateUSDToINR } = await processReceipt(
+      req.file,
+    );
 
     // If no amount detected
     if (!total) {
       return res.status(400).json({
-        error: "Could not extract total amount from the receipt.",
+        error: 'Could not extract total amount from the receipt.',
       });
     }
 
@@ -43,9 +40,7 @@ export const extractReceipt = async (req, res) => {
     const roundedTotal = Number(total.toFixed(2));
 
     // Create description
-    let description = storeName
-      ? `Purchase at ${storeName}`
-      : "POS/PDF Receipt Purchase";
+    let description = storeName ? `Purchase at ${storeName}` : 'POS/PDF Receipt Purchase';
 
     // Add USD → INR conversion note if applicable
     if (wasUSD) {
@@ -56,16 +51,20 @@ export const extractReceipt = async (req, res) => {
     res.json({
       amount: roundedTotal,
       date: date || new Date(),
-      category: "Bills",
+      dateDetected: Boolean(date),
+      category: 'Bills',
       description,
-      type: "expense",
+      type: 'expense',
     });
-
   } catch (error) {
-    if (req.file?.mimetype === "application/pdf") {
-      return res.status(422).json({ error: "Could not read this PDF. Try an unlocked PDF with selectable text or upload a photo." });
+    if (req.file?.mimetype === 'application/pdf') {
+      return res
+        .status(422)
+        .json({
+          error: 'Could not read this PDF. Try an unlocked PDF with selectable text or upload a photo.',
+        });
     }
-    console.error("Receipt processing error:", error.message);
-    res.status(500).json({ error: "Receipt processing failed. Please try a clearer image." });
+    console.error('Receipt processing error:', error.message);
+    res.status(500).json({ error: 'Receipt processing failed. Please try a clearer image.' });
   }
 };

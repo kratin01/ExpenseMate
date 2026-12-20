@@ -1,5 +1,5 @@
-import Transaction from "../models/Transaction.model.js";
-import mongoose from "mongoose";
+import Transaction from '../models/Transaction.model.js';
+import mongoose from 'mongoose';
 
 // An end date selected in the calendar includes the entire UTC day.
 function dateRange(startDate, endDate) {
@@ -23,7 +23,7 @@ export async function createTransaction(req, res) {
     const { type, amount, category, description, date } = req.body;
 
     if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
-      return res.status(400).json({message: "Enter a positive amount"});
+      return res.status(400).json({ message: 'Enter a positive amount' });
     }
     // Create a transaction document linked to the logged-in user
     const transaction = new Transaction({
@@ -40,7 +40,7 @@ export async function createTransaction(req, res) {
 
     res.status(201).json(transaction); // Return the created transaction
   } catch (err) {
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: 'Server error' });
   }
 }
 
@@ -50,6 +50,9 @@ export async function createTransaction(req, res) {
 export async function getTransactions(req, res) {
   try {
     const { startDate, endDate, type, page = 1, limit = 10 } = req.query;
+    if (!/^[1-9]\d{0,6}$/.test(page) || !/^[1-9]\d{0,2}$/.test(limit)) {
+      return res.status(400).json({ message: 'Invalid page or page size' });
+    }
     const query = { user: req.user.id }; // Filter only user’s transactions
 
     if (startDate || endDate) query.date = dateRange(startDate, endDate);
@@ -59,7 +62,7 @@ export async function getTransactions(req, res) {
 
     // Fetch filtered transactions with sorting, pagination
     const transactions = await Transaction.find(query)
-      .sort("-date") // Latest first
+      .sort({ date: -1, _id: -1 }) // Latest first
       .skip((page - 1) * limit) // Skip for pagination
       .limit(parseInt(limit));
 
@@ -72,7 +75,7 @@ export async function getTransactions(req, res) {
       currentPage: parseInt(page), //it Shows which page the API is currently returning
     });
   } catch (err) {
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({ message: 'Server error' });
   }
 }
 
@@ -84,27 +87,26 @@ export async function getSummary(req, res) {
     // Match only this user's expenses
     const baseMatch = {
       user: new mongoose.Types.ObjectId(req.user.id),
-      
     };
 
     // Group expenses by category
     const byIncome = await Transaction.aggregate([
-      { $match: {...baseMatch,type:"income"} },
-      { $group: { _id: "$category", total: { $sum: "$amount" } } },
+      { $match: { ...baseMatch, type: 'income' } },
+      { $group: { _id: '$category', total: { $sum: '$amount' } } },
     ]);
 
     const byExpense = await Transaction.aggregate([
-      { $match: {...baseMatch,type:"expense"} },
-      { $group: { _id: "$category", total: { $sum: "$amount" } } },
+      { $match: { ...baseMatch, type: 'expense' } },
+      { $group: { _id: '$category', total: { $sum: '$amount' } } },
     ]);
 
     // Group expenses by date
     const byDate = await Transaction.aggregate([
-      { $match: baseMatch },
+      { $match: { ...baseMatch, type: 'expense' } },
       {
         $group: {
-          _id: { $dateToString: { format: "%Y-%m-%d", date: "$date" } }, // Format date
-          total: { $sum: "$amount" },
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } }, // Format date
+          total: { $sum: '$amount' },
         },
       },
       { $sort: { _id: 1 } }, // Sort by date ascending
@@ -112,7 +114,7 @@ export async function getSummary(req, res) {
 
     res.json({ byIncome, byExpense, byDate });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ message: 'Unable to calculate expense totals' });
   }
 }
 
@@ -133,8 +135,8 @@ export async function getOverallSummary(req, res) {
       { $match: matchQuery },
       {
         $group: {
-          _id: "$type", // Group by transaction type
-          totalAmount: { $sum: "$amount" },
+          _id: '$type', // Group by transaction type
+          totalAmount: { $sum: '$amount' },
         },
       },
     ]);
@@ -145,9 +147,9 @@ export async function getOverallSummary(req, res) {
 
     // Assign totals based on type
     summary.forEach((item) => {
-      if (item._id === "income") {
+      if (item._id === 'income') {
         totalIncome = item.totalAmount;
-      } else if (item._id === "expense") {
+      } else if (item._id === 'expense') {
         totalExpense = item.totalAmount;
       }
     });
@@ -161,7 +163,7 @@ export async function getOverallSummary(req, res) {
       netBalance,
     });
   } catch (err) {
-    res.status(500).json({ message: "Server error: " + err.message });
+    res.status(500).json({ message: 'Could not process transaction' });
   }
 }
 
@@ -171,17 +173,17 @@ export async function updateTransaction(req, res) {
     let transaction = await Transaction.findById(req.params.id);
 
     if (!transaction) {
-      return res.status(404).json({ message: "Transaction Not Found" });
+      return res.status(404).json({ message: 'Transaction Not Found' });
     }
     //only allow owner to edit
     if (transaction.user.toString() !== req.user.id) {
-      return res.status(401).json({ message: "Not authorize to edit" });
+      return res.status(401).json({ message: 'Not authorize to edit' });
     }
 
     //update the fileds
     transaction.type = type || transaction.type;
     if (amount !== undefined && (!Number.isFinite(Number(amount)) || Number(amount) <= 0)) {
-      return res.status(400).json({ message: "Enter a positive amount" });
+      return res.status(400).json({ message: 'Enter a positive amount' });
     }
     transaction.amount = amount ?? transaction.amount;
     transaction.category = category || transaction.category;
@@ -191,7 +193,7 @@ export async function updateTransaction(req, res) {
     const updateTransaction = await transaction.save();
     res.json(updateTransaction);
   } catch (err) {
-    res.status(500).json({ message: "Server Error: " + err.message });
+    res.status(500).json({ message: 'Could not process transaction' });
   }
 }
 
@@ -204,19 +206,19 @@ export async function deleteTransaction(req, res) {
 
     // Check if transaction exists
     if (!transaction) {
-      return res.status(404).json({ message: "Transaction not found" });
+      return res.status(404).json({ message: 'Transaction not found' });
     }
 
     // Security Check: Ensure the user owns this transaction
     if (transaction.user.toString() !== req.user.id) {
-      return res.status(401).json({ message: "User not authorized" });
+      return res.status(401).json({ message: 'User not authorized' });
     }
 
     await transaction.deleteOne();
 
-    res.json({ message: "Transaction removed successfully" });
+    res.json({ message: 'Transaction removed successfully' });
   } catch (err) {
     console.error(err.message);
-    res.status(500).json({ message: "Server error: " + err.message });
+    res.status(500).json({ message: 'Could not process transaction' });
   }
 }

@@ -1,14 +1,13 @@
 import jwt from 'jsonwebtoken';
 
-const auth = async (req, res, next) => {
+export default function auth(req, res, next) {
   try {
-    const token = req.header('Authorization').replace('Bearer ', '');
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    res.status(401).json({ message: 'Authentication failed' });
+    const token = req.header('Authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+    const { id } = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    if (typeof id !== 'string' || !/^[a-f\d]{24}$/i.test(id)) throw new Error();
+    req.user = { id };
+  } catch {
+    return res.status(401).json({ message: 'Sign in again to continue.' });
   }
-};
-
-export default auth;
+  next();
+}
